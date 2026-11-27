@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ur-Latn">
 <head>
 <meta charset="utf-8">
@@ -149,7 +149,17 @@ function renderAll(){
  list.forEach(function(e){
   var tr=el("tr");
   if(editId===e.id) tr.className="editing-row";
-  [e.date,e.driver,e.branch,e.item,e.qty,e.status,e.note,e.detail].forEach(function(v){tr.appendChild(el("td",v||""))});
+  [e.date,e.driver,e.branch,e.item,e.qty].forEach(function(v){tr.appendChild(el("td",v||""))});
+  // LOC/PL inline dropdown
+  var locTd=el("td");
+  var locSel=document.createElement("select");
+  locSel.style.cssText="padding:4px 7px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;min-width:90px;";
+  ["","LOC OK","PL OK"].forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v||"-- --";if(e.status===v)o.selected=true;locSel.appendChild(o)});
+  function applyLocStyle(sel){if(sel.value==="LOC OK"){sel.style.background="#d1fae5";sel.style.color="#065f46";sel.style.borderColor="#34d399";}else if(sel.value==="PL OK"){sel.style.background="#dbeafe";sel.style.color="#1e40af";sel.style.borderColor="#60a5fa";}else{sel.style.background="var(--bg)";sel.style.color="var(--ink)";sel.style.borderColor="var(--line)";}}
+  applyLocStyle(locSel);
+  locSel.onchange=function(){upd("entries",e.id,{status:locSel.value});applyLocStyle(locSel);};
+  locTd.appendChild(locSel);tr.appendChild(locTd);
+  [e.note,e.detail].forEach(function(v){tr.appendChild(el("td",v||""))});
   var td=el("td");
   var eb=el("button","✏️ Edit","e");
   eb.onclick=function(){startEdit(e)};
