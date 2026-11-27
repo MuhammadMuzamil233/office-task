@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock Record</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef2f1;--surface:#fff;--ink:#16302b;--muted:#5d7571;--line:#d3dedb;--accent:#0f6b5c;--accent-ink:#fff;--warn:#b3261e;--soft:#e2efec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a18;--surface:#17251f;--ink:#e3efec;--muted:#95aca7;--line:#2a3d38;--accent:#3fb89f;--accent-ink:#06211b;--warn:#ff8a80;--soft:#1f332d}}
+:root[data-theme="dark"]{--bg:#0f1a18;--surface:#17251f;--ink:#e3efec;--muted:#95aca7;--line:#2a3d38;--accent:#3fb89f;--accent-ink:#06211b;--warn:#ff8a80;--soft:#1f332d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+nav button{flex:1;min-width:110px;padding:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:inherit;font-weight:500;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+button.p{background:var(--accent);color:var(--accent-ink);border:0;padding:10px 16px;border-radius:7px;font:inherit;font-weight:700;cursor:pointer}
+button.l{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+button.x{background:none;border:0;color:var(--warn);cursor:pointer;font:inherit;padding:4px 8px}
+button.e{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;padding:4px 8px;font-weight:500}
+button.p.editing{background:#c77600;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+tr.editing-row{background:var(--soft)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.sum{display:flex;gap:18px;color:var(--muted);margin:2px 0 10px;flex-wrap:wrap}.sum b{color:var(--ink)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+.empty{color:var(--muted);padding:16px 4px}
+.task{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.task input{width:auto}.task span{flex:1}.task.done span{text-decoration:line-through;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:99px;padding:4px 6px 4px 12px;margin:0 6px 6px 0}
+.status{font-size:12px;color:var(--muted);margin-top:6px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Stock Record</h1>
+<nav role="tablist">
+<button role="tab" data-t="stock" aria-selected="true">Stock Entries</button>
+<button role="tab" data-t="tasks" aria-selected="false">Daily Tasks</button>
+<button role="tab" data-t="branches" aria-selected="false">Branches</button>
+</nav>
+
+<section id="stock">
+<div class="card">
+<div class="grid">
+<div><label for="eDate">Date</label><input type="date" id="eDate"></div>
+<div><label for="eDriver">Driver ka naam</label><input id="eDriver" list="drivers" autocomplete="off"><datalist id="drivers"></datalist></div>
+<div><label for="eBranch">Branch</label><select id="eBranch"></select></div>
+<div><label for="eItem">Stock / item</label><input id="eItem" placeholder="e.g. Cooking oil"></div>
+<div><label for="eQty">Quantity</label><input id="eQty" placeholder="e.g. 20 cartons"></div>
+<div><label for="eStatus">LOC / PL</label><select id="eStatus"><option value="">-- Chunein --</option><option value="LOC OK">LOC OK</option><option value="PL OK">PL OK</option></select></div>
+<div><label for="eNote">Note</label><input id="eNote"></div>
+<div style="grid-column:1/-1"><label for="eText">Detail / Text</label><textarea id="eText" rows="3" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical" placeholder="Yahan koi bhi detail likhein..."></textarea></div>
+</div>
+<div class="row" style="margin-top:12px">
+<button class="p" id="addEntry">Entry save karein</button>
+<button class="l hide" id="cancelEdit" type="button">❌ Cancel</button>
+<button class="l" id="toggleQB" type="button">+ Nayi branch</button>
+<span id="qb" class="row hide"><input id="qbName" placeholder="Branch ka naam" style="width:180px"><button class="p" id="qbAdd" type="button">Add</button></span>
+</div>
+<div class="status" id="err" style="color:var(--warn)"></div>
+</div>
+<div class="card">
+<div class="grid">
+<div><label for="fDate">Date filter</label><input type="date" id="fDate"></div>
+<div><label for="fBranch">Branch filter</label><select id="fBranch"></select></div>
+<div><label for="fDriver">Driver filter</label><select id="fDriver"></select></div>
+<div style="align-self:end"><button class="l" id="clearF">Filter hatayein</button></div>
+</div>
+</div>
+<div class="card">
+<div class="sum"><span>Entries: <b id="sCount">0</b></span></div>
+<div class="tw"><table><thead><tr><th>Date</th><th>Driver</th><th>Branch</th><th>Stock</th><th>Qty</th><th>LOC/PL</th><th>Note</th><th>Detail</th><th></th></tr></thead><tbody id="eBody"></tbody></table></div>
+<div class="empty hide" id="eEmpty">Abhi koi entry nahi. Upar se pehli entry add karein.</div>
+</div>
+</section>
+
+<section id="tasks" class="hide">
+<div class="card">
+<div class="row"><div style="flex:1;min-width:200px"><label for="tText">Naya task</label><input id="tText"></div>
+<div><label for="tDate">Date</label><input type="date" id="tDate"></div>
+<button class="p" id="addTask">Task add karein</button></div>
+</div>
+<div class="card">
+<div class="row" style="margin-bottom:6px"><div><label for="tFilter">Date dekhein</label><input type="date" id="tFilter"></div><button class="l" id="tAll">Sab tasks</button></div>
+<div id="tList"></div>
+</div>
+</section>
+
+<section id="branches" class="hide">
+<div class="card">
+<div class="row"><div style="flex:1;min-width:200px"><label for="bName">Branch ka naam</label><input id="bName"></div><button class="p" id="addBranch">Branch add karein</button></div>
+</div>
+<div class="card"><div id="bList"></div></div>
+</section>
+<div class="status" id="mode"></div>
+</main>
+<script>
+(function(){
+var S={branches:[],entries:[],tasks:[]},db=null,subs={},LS={},editId=null;
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function $(i){return document.getElementById(i)}
+function el(t,txt,c){var e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e}
+function lsRead(n){try{return JSON.parse(localStorage.getItem("sr_"+n)||"[]")}catch(e){return []}}
+function lsWrite(n,a){try{localStorage.setItem("sr_"+n,JSON.stringify(a))}catch(e){}}
+function emit(n){S[n]=LS[n].slice();renderAll()}
+function add(n,o){o.ts=Date.now();if(db)return db.collection(n).add(o).catch(fail);LS[n].push(Object.assign({id:"l"+o.ts+Math.random().toString(36).slice(2,6)},o));lsWrite(n,LS[n]);emit(n)}
+function upd(n,id,o){if(db)return db.collection(n).doc(id).update(o).catch(fail);LS[n].forEach(function(x){if(x.id===id)Object.assign(x,o)});lsWrite(n,LS[n]);emit(n)}
+function del(n,id){if(db)return db.collection(n).doc(id).delete().catch(fail);LS[n]=LS[n].filter(function(x){return x.id!==id});lsWrite(n,LS[n]);emit(n)}
+function fail(e){$("err").textContent="Save nahi hua: "+(e&&e.message||"dobara koshish karein")}
+function start(){
+ ["branches","entries","tasks"].forEach(function(n){
+  if(db){db.collection(n).onSnapshot(function(s){S[n]=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});renderAll()},fail)}
+  else{LS[n]=lsRead(n);S[n]=LS[n].slice()}
+ });
+ $("mode").textContent=db?"Data shared database mein save ho raha hai.":"Data sirf is browser mein save ho raha hai.";
+ renderAll();
+}
+var ready=(window.claude&&window.claude.use)?Promise.race([window.claude.use("db"),new Promise(function(r){setTimeout(function(){r(null)},6000)})]).catch(function(){return null}):Promise.resolve(null);
+ready.then(function(d){db=d;start()});
+
+function opts(sel,list,first,keep){var cur=sel.value;sel.textContent="";if(first){var o=el("option",first);o.value="";sel.appendChild(o)}
+ list.forEach(function(v){var o=el("option",v);o.value=v;sel.appendChild(o)});if(keep&&list.indexOf(cur)>-1)sel.value=cur}
+function byName(a,b){return a.name.localeCompare(b.name)}
+function renderAll(){
+ var bn=S.branches.slice().sort(byName).map(function(b){return b.name});
+ opts($("eBranch"),bn,bn.length?null:"Pehle branch add karein",true);
+ opts($("fBranch"),bn,"Sab branches",true);
+ var dr=[];S.entries.forEach(function(e){if(e.driver&&dr.indexOf(e.driver)<0)dr.push(e.driver)});dr.sort();
+ opts($("fDriver"),dr,"Sab drivers",true);
+ $("drivers").textContent="";dr.forEach(function(d){var o=el("option");o.value=d;$("drivers").appendChild(o)});
+ // entries
+ var fd=$("fDate").value,fb=$("fBranch").value,fr=$("fDriver").value;
+ var list=S.entries.filter(function(e){return(!fd||e.date===fd)&&(!fb||e.branch===fb)&&(!fr||e.driver===fr)}).sort(function(a,b){return(b.date||"").localeCompare(a.date||"")||(b.ts||0)-(a.ts||0)});
+ var tb=$("eBody");tb.textContent="";
+ list.forEach(function(e){
+  var tr=el("tr");
+  if(editId===e.id) tr.className="editing-row";
+  [e.date,e.driver,e.branch,e.item,e.qty,e.status,e.note,e.detail].forEach(function(v){tr.appendChild(el("td",v||""))});
+  var td=el("td");
+  var eb=el("button","✏️ Edit","e");
+  eb.onclick=function(){startEdit(e)};
+  td.appendChild(eb);
+  var b=el("button","Delete","x");
+  b.onclick=function(){if(confirm("Ye entry delete karein?"))del("entries",e.id)};
+  td.appendChild(b);
+  tr.appendChild(td);
+  tb.appendChild(tr);
+ });
+ $("sCount").textContent=list.length;$("eEmpty").classList.toggle("hide",list.length>0);
+ // tasks
+ var tf=$("tFilter").value;
+ var tl=S.tasks.filter(function(t){return!tf||t.date===tf}).sort(function(a,b){return(b.date||"").localeCompare(a.date||"")||(a.ts||0)-(b.ts||0)});
+ var tc=$("tList");tc.textContent="";
+ if(!tl.length)tc.appendChild(el("div","Koi task nahi.","empty"));
+ tl.forEach(function(t){var r=el("div",null,"task"+(t.done?" done":""));var c=el("input");c.type="checkbox";c.checked=!!t.done;c.onchange=function(){upd("tasks",t.id,{done:c.checked})};
+  var s=el("span",t.text),d=el("small",t.date);d.style.color="var(--muted)";var x=el("button","Delete","x");x.onclick=function(){del("tasks",t.id)};
+  r.appendChild(c);r.appendChild(s);r.appendChild(d);r.appendChild(x);tc.appendChild(r)});
+ // branches
+ var bl=$("bList");bl.textContent="";
+ if(!S.branches.length)bl.appendChild(el("div","Abhi koi branch nahi. Upar naam likh kar add karein.","empty"));
+ S.branches.slice().sort(byName).forEach(function(b){var c=el("span",null,"chip");c.appendChild(el("span",b.name));var x=el("button","✕","x");x.setAttribute("aria-label","Delete "+b.name);
+  x.onclick=function(){if(confirm(b.name+" branch delete karein? Purani entries rahengi."))del("branches",b.id)};c.appendChild(x);bl.appendChild(c)});
+}
+
+// ---- Edit / Update functions ----
+function startEdit(e){
+ editId=e.id;
+ $("eDate").value=e.date||"";
+ $("eDriver").value=e.driver||"";
+ setTimeout(function(){$("eBranch").value=e.branch||""},100);
+ $("eItem").value=e.item||"";
+ $("eQty").value=e.qty||"";
+ $("eStatus").value=e.status||"";
+ $("eNote").value=e.note||"";
+ $("eText").value=e.detail||"";
+ $("addEntry").textContent="✅ Update karein";
+ $("addEntry").classList.add("editing");
+ $("cancelEdit").classList.remove("hide");
+ $("eDate").scrollIntoView({behavior:"smooth",block:"center"});
+ renderAll();
+}
+function stopEdit(){
+ editId=null;
+ ["eItem","eQty","eNote","eText"].forEach(function(i){$(i).value=""});
+ $("eStatus").value="";
+ $("addEntry").textContent="Entry save karein";
+ $("addEntry").classList.remove("editing");
+ $("cancelEdit").classList.add("hide");
+ renderAll();
+}
+$("cancelEdit").onclick=stopEdit;
+
+$("addEntry").onclick=function(){
+ $("err").textContent="";
+ var e={date:$("eDate").value,driver:$("eDriver").value.trim(),branch:$("eBranch").value,item:$("eItem").value.trim(),qty:$("eQty").value.trim(),status:$("eStatus").value,note:$("eNote").value.trim(),detail:$("eText").value.trim()};
+ if(!e.date||!e.driver||!e.branch||!e.item){$("err").textContent="Date, driver, branch aur stock zaroori hain.";return}
+ if(editId){
+  upd("entries",editId,e);
+  stopEdit();
+ } else {
+  add("entries",e);
+  ["eItem","eQty","eNote","eText"].forEach(function(i){$(i).value=""});
+  $("eStatus").value="";
+ }
+};
+
+function addBranch(name){name=name.trim();if(!name)return false;
+ if(S.branches.some(function(b){return b.name.toLowerCase()===name.toLowerCase()}))return false;add("branches",{name:name});return true}
+$("toggleQB").onclick=function(){$("qb").classList.toggle("hide");$("qbName").focus()};
+$("qbAdd").onclick=function(){var n=$("qbName").value;if(addBranch(n)){$("qbName").value="";$("qb").classList.add("hide");setTimeout(function(){$("eBranch").value=n.trim()},400)}};
+$("addBranch").onclick=function(){if(addBranch($("bName").value))$("bName").value=""};
+$("addTask").onclick=function(){var t=$("tText").value.trim(),d=$("tDate").value;if(!t||!d)return;add("tasks",{text:t,date:d,done:false});$("tText").value=""};
+$("clearF").onclick=function(){$("fDate").value="";$("fBranch").value="";$("fDriver").value="";renderAll()};
+$("tAll").onclick=function(){$("tFilter").value="";renderAll()};
+["fDate","fBranch","fDriver","tFilter"].forEach(function(i){$(i).onchange=renderAll});
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+ ["stock","tasks","branches"].forEach(function(s){$(s).classList.toggle("hide",s!==b.dataset.t)})}});
+$("eDate").value=today();$("tDate").value=today();$("tFilter").value=today();
+})();
+</script>
+</body>
+</html>
